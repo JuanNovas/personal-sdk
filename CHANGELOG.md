@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0](https://github.com/JuanNovas/personal-sdk/compare/v0.1.0...v1.0.0) (2026-12-08)
+
+
+### Miscellaneous
+
+* release 1.0.0 ([ff375cc](https://github.com/JuanNovas/personal-sdk/commit/ff375cca867a5e1623aef923921a64ad7fdaad85))
+
 ## 0.1.0 (2026-12-08)
 
 
