@@ -1,0 +1,127 @@
+name: Python Release
+
+on:
+  workflow_run:
+    workflows: [Release Please]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-release-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  metadata:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      sha: ${{ github.event.workflow_run.head_sha }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Check out Release Please commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Detect release
+        id: release
+        env:
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('.release-please-manifest.json')).get('.', ''))")"
+          release_created=false
+
+          if [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            tag_sha="$(git rev-list -n 1 "refs/tags/v${version}" 2>/dev/null || true)"
+            if [[ "$tag_sha" == "$RELEASE_SHA" ]]; then
+              release_created=true
+            fi
+          fi
+
+          echo "release_created=${release_created}" >> "$GITHUB_OUTPUT"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+
+  wheels:
+    needs: metadata
+    if: needs.metadata.outputs.created == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.metadata.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Build wheel
+        uses: PyO3/maturin-action@v1
+        with:
+          target: x86_64-unknown-linux-gnu
+          manylinux: '2_28'
+          args: --release --locked --manifest-path bindings/python/Cargo.toml --out dist
+
+      - name: Test installed wheel
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.metadata.outputs.version }}
+        run: |
+          python -m pip install dist/*.whl
+          python -m pip install 'pytest>=9.2.0' 'pyjwt[crypto]>=2.15.1' 'pytest-httpserver>=1.2.1'
+          python -c "import os; from importlib.metadata import version; assert version('juannovas-sdk') == os.environ['RELEASE_VERSION']"
+          python -m pytest bindings/python/tests
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-wheels-linux-x86_64
+          path: dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    needs: metadata
+    if: needs.metadata.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.metadata.outputs.sha }}
+          persist-credentials: false
+
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --manifest-path bindings/python/Cargo.toml --out dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [metadata, wheels, sdist]
+    if: needs.metadata.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/juannovas-sdk/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: python-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

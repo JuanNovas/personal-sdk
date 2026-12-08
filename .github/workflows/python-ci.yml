@@ -1,0 +1,33 @@
+name: Python Binding CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: bindings/python
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust
+        run: rustup update stable
+
+      - uses: astral-sh/setup-uv@v10
+
+      - name: Install Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --locked --python 3.12
+
+      - name: Run tests
+        run: uv run --locked pytest
+
+      - name: Run mypy
+        run: uv run --locked mypy tests/

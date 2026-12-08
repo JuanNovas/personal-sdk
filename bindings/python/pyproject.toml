@@ -1,0 +1,27 @@
+[project]
+name = "juannovas-sdk"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[build-system]
+requires = ["maturin>=1.0,<2.0"]
+build-backend = "maturin"
+
+[tool.maturin]
+module-name = "personal_sdk"
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "maturin>=1.16.0",
+    "mypy>=2.4.1",
+    "pyjwt[crypto]>=2.15.1",
+    "pytest>=9.2.0",
+    "pytest-httpserver>=1.2.1",
+]
