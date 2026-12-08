@@ -51,7 +51,7 @@ impl Authenticator {
             .into()
     }
 
-    pub fn validate_cognito_token(&self, token: &str) -> Result<Value, AuthError> {
+    pub fn validate_cognito_token(&self, token: &str) -> Result<Value, ValidationError> {
         let header = decode_header(token).map_err(AuthError::InvalidToken)?;
         let kid = header.kid.ok_or(AuthError::MissingKeyId)?;
 
@@ -70,11 +70,11 @@ impl Authenticator {
         let claims = data.claims;
 
         if claims["token_use"].as_str() != Some("access") {
-            return Err(AuthError::InvalidTokenUse);
+            return Err(AuthError::InvalidTokenUse.into());
         }
 
         if claims["client_id"].as_str() != Some(self.cognito_client_id.as_str()) {
-            return Err(AuthError::InvalidClientId);
+            return Err(AuthError::InvalidClientId.into());
         }
 
         Ok(claims)
@@ -93,11 +93,11 @@ impl Authenticator {
         response.json::<JwkSet>()
     }
 
-    fn get_signing_key(&self, kid: &str) -> Result<DecodingKey, AuthError> {
+    fn get_signing_key(&self, kid: &str) -> Result<DecodingKey, ValidationError> {
         let mut cache = self
             .jwks_cache
             .lock()
-            .map_err(|_| AuthError::CacheLockError)?;
+            .map_err(|_| ServiceError::CacheLockError)?;
 
         let needs_refresh_by_expiration = match cache.jwks.as_ref() {
             Some(cached) => cached.fetched_at.elapsed() >= self.jwks_cache_ttl,
@@ -123,7 +123,7 @@ impl Authenticator {
                 cache.last_unknown_refresh_attempt = Some(Instant::now());
             }
 
-            let jwks = self.fetch_jwks().map_err(AuthError::JwksFetchError)?;
+            let jwks = self.fetch_jwks().map_err(ServiceError::JwksFetchError)?;
 
             cache.jwks = Some(CachedJwks {
                 keys: jwks,
@@ -131,10 +131,12 @@ impl Authenticator {
             });
         }
 
-        let cached = cache.jwks.as_ref().ok_or(AuthError::EmptyCache)?;
+        let cached = cache.jwks.as_ref().ok_or(ServiceError::EmptyCache)?;
         let jwk = cached.keys.find(kid).ok_or(AuthError::SigningKeyNotFound)?;
 
-        DecodingKey::from_jwk(jwk).map_err(AuthError::InvalidToken)
+        DecodingKey::from_jwk(jwk)
+            .map_err(AuthError::InvalidToken)
+            .map_err(ValidationError::Auth)
     }
 }
 
@@ -142,12 +144,34 @@ impl Authenticator {
 pub enum AuthError {
     InvalidToken(jsonwebtoken::errors::Error),
     MissingKeyId,
-    JwksFetchError(reqwest::Error),
-    InvalidClientId,
     SigningKeyNotFound,
+    InvalidClientId,
     InvalidTokenUse,
+}
+
+#[derive(Debug)]
+pub enum ServiceError {
+    JwksFetchError(reqwest::Error),
     CacheLockError,
     EmptyCache,
+}
+
+#[derive(Debug)]
+pub enum ValidationError {
+    Auth(AuthError),
+    Service(ServiceError),
+}
+
+impl From<AuthError> for ValidationError {
+    fn from(error: AuthError) -> Self {
+        Self::Auth(error)
+    }
+}
+
+impl From<ServiceError> for ValidationError {
+    fn from(error: ServiceError) -> Self {
+        Self::Service(error)
+    }
 }
 
 #[cfg(test)]
@@ -367,7 +391,7 @@ mod tests {
 
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::InvalidSignature
         ));
 
@@ -426,7 +450,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::InvalidAlgorithm
         ));
 
@@ -483,7 +507,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::ExpiredSignature
         ));
 
@@ -540,7 +564,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::InvalidIssuer
         ));
 
@@ -595,7 +619,10 @@ mod tests {
         let result = auth.validate_cognito_token(&token);
 
         // Assert
-        assert!(matches!(result, Err(AuthError::InvalidClientId)));
+        assert!(matches!(
+            result,
+            Err(ValidationError::Auth(AuthError::InvalidClientId))
+        ));
 
         mock.assert();
     }
@@ -648,7 +675,10 @@ mod tests {
         let result = auth.validate_cognito_token(&token);
 
         // Assert
-        assert!(matches!(result, Err(AuthError::InvalidTokenUse)));
+        assert!(matches!(
+            result,
+            Err(ValidationError::Auth(AuthError::InvalidTokenUse))
+        ));
 
         mock.assert();
     }
@@ -740,7 +770,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::InvalidToken
         ));
     }
@@ -785,7 +815,10 @@ mod tests {
         let result = auth.validate_cognito_token(&token);
 
         // Assert
-        assert!(matches!(result, Err(AuthError::MissingKeyId)));
+        assert!(matches!(
+            result,
+            Err(ValidationError::Auth(AuthError::MissingKeyId))
+        ));
     }
 
     #[test]
@@ -836,7 +869,10 @@ mod tests {
         let result = auth.validate_cognito_token(&token);
 
         // Assert
-        assert!(matches!(result, Err(AuthError::SigningKeyNotFound)));
+        assert!(matches!(
+            result,
+            Err(ValidationError::Auth(AuthError::SigningKeyNotFound))
+        ));
 
         mock.assert();
     }
@@ -889,7 +925,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::JwksFetchError(err))
+            Err(ValidationError::Service(ServiceError::JwksFetchError(err)))
                 if err.status() == Some(reqwest::StatusCode::SERVICE_UNAVAILABLE)
         ));
 
@@ -1132,7 +1168,10 @@ mod tests {
         let result = auth.validate_cognito_token(&token);
 
         // Assert
-        assert!(matches!(result, Err(AuthError::SigningKeyNotFound)));
+        assert!(matches!(
+            result,
+            Err(ValidationError::Auth(AuthError::SigningKeyNotFound))
+        ));
 
         mock.assert();
     }
@@ -1193,7 +1232,10 @@ mod tests {
             let result = auth.validate_cognito_token(&token);
 
             // Assert
-            assert!(matches!(result, Err(AuthError::SigningKeyNotFound)));
+            assert!(matches!(
+                result,
+                Err(ValidationError::Auth(AuthError::SigningKeyNotFound))
+            ));
         }
 
         mock.assert();
@@ -1250,7 +1292,7 @@ mod tests {
         // Assert
         assert!(matches!(
             result,
-            Err(AuthError::InvalidToken(err))
+            Err(ValidationError::Auth(AuthError::InvalidToken(err)))
                 if err.kind() == &ErrorKind::ImmatureSignature
         ));
 
