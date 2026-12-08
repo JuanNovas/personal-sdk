@@ -37,6 +37,16 @@
           "type": "toml",
           "path": "bindings/python/uv.lock",
           "jsonpath": "$.package[?(@.name.value == 'juannovas-sdk')].version"
+        },
+        {
+          "type": "toml",
+          "path": "bindings/go/Cargo.toml",
+          "jsonpath": "$.package.version"
+        },
+        {
+          "type": "toml",
+          "path": "bindings/go/Cargo.lock",
+          "jsonpath": "$.package[?(@.name.value == 'sdk' || @.name.value == 'juannovas-sdk-go')].version"
         }
       ]
     }
