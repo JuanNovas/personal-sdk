@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0](https://github.com/JuanNovas/personal-sdk/compare/v1.0.0...v1.1.0) (2026-12-08)
+
+
+### Features
+
+* **go:** add Linux binding and release workflow ([9beb310](https://github.com/JuanNovas/personal-sdk/commit/9beb3109a1aa338784d86f7f42934b9d5cfbbd44))
+
+
+### Miscellaneous
+
+* update gitignore ([b441501](https://github.com/JuanNovas/personal-sdk/commit/b44150145c368109d69a05c679138ce7c43ca5f2))
+
+
+### CI
+
+* Fix python uv action version ([9bbdc16](https://github.com/JuanNovas/personal-sdk/commit/9bbdc167c3e76121930b5368603a48c7c03ff064))
+
 ## [1.0.0](https://github.com/JuanNovas/personal-sdk/compare/v0.1.0...v1.0.0) (2026-12-08)
 
 
