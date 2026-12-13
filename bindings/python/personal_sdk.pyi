@@ -1,4 +1,4 @@
-from typing import Literal, NotRequired, TypedDict
+from typing import ClassVar, Literal, NotRequired, TypedDict
 
 class CognitoClaims(TypedDict):
     sub: str
@@ -33,3 +33,24 @@ class Authenticator:
             RuntimeError: If an internal authentication service error occurs,
                 such as a failure to retrieve the JWKS.
         """
+
+class NotificationPriority:
+    Low: ClassVar[NotificationPriority]
+    Normal: ClassVar[NotificationPriority]
+    High: ClassVar[NotificationPriority]
+    Critical: ClassVar[NotificationPriority]
+
+class Notifier:
+    def __init__(
+        self,
+        ntfy_url: str,
+        token: str,
+        topic: str | None = None,
+    ) -> None: ...
+    def send(
+        self,
+        title: str,
+        message: str,
+        priority: NotificationPriority,
+    ) -> bool: ...
+    """Sends notification to user"""
