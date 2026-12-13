@@ -395,6 +395,26 @@ RustBuffer uniffi_juannovas_sdk_go_fn_method_authenticator_validate_cognito_toke
 int8_t uniffi_juannovas_sdk_go_fn_method_authenticator_validate_internal_token(uint64_t ptr, RustBuffer token, RustCallStatus *out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_CLONE_NOTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_CLONE_NOTIFIER
+uint64_t uniffi_juannovas_sdk_go_fn_clone_notifier(uint64_t handle, RustCallStatus *out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_FREE_NOTIFIER
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_FREE_NOTIFIER
+void uniffi_juannovas_sdk_go_fn_free_notifier(uint64_t handle, RustCallStatus *out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_CONSTRUCTOR_NOTIFIER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_CONSTRUCTOR_NOTIFIER_NEW
+uint64_t uniffi_juannovas_sdk_go_fn_constructor_notifier_new(RustBuffer ntfy_url, RustBuffer token, RustBuffer topic, RustCallStatus *out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_METHOD_NOTIFIER_SEND
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_FN_METHOD_NOTIFIER_SEND
+void uniffi_juannovas_sdk_go_fn_method_notifier_send(uint64_t ptr, RustBuffer title, RustBuffer message, RustBuffer priority, RustCallStatus *out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_FFI_JUANNOVAS_SDK_GO_RUSTBUFFER_ALLOC
 #define UNIFFI_FFIDEF_FFI_JUANNOVAS_SDK_GO_RUSTBUFFER_ALLOC
 RustBuffer ffi_juannovas_sdk_go_rustbuffer_alloc(uint64_t size, RustCallStatus *out_status
@@ -667,9 +687,21 @@ uint16_t uniffi_juannovas_sdk_go_checksum_method_authenticator_validate_internal
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_METHOD_NOTIFIER_SEND
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_METHOD_NOTIFIER_SEND
+uint16_t uniffi_juannovas_sdk_go_checksum_method_notifier_send(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_CONSTRUCTOR_AUTHENTICATOR_NEW
 #define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_CONSTRUCTOR_AUTHENTICATOR_NEW
 uint16_t uniffi_juannovas_sdk_go_checksum_constructor_authenticator_new(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_CONSTRUCTOR_NOTIFIER_NEW
+#define UNIFFI_FFIDEF_UNIFFI_JUANNOVAS_SDK_GO_CHECKSUM_CONSTRUCTOR_NOTIFIER_NEW
+uint16_t uniffi_juannovas_sdk_go_checksum_constructor_notifier_new(void
     
 );
 #endif

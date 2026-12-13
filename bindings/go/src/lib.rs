@@ -1,5 +1,6 @@
 uniffi::setup_scaffolding!();
 use sdk::auth::ValidationError;
+use sdk::notification::NotificationPriority;
 
 #[derive(uniffi::Object)]
 pub struct Authenticator {
@@ -30,17 +31,9 @@ pub struct CognitoClaims {
 #[uniffi::export]
 impl Authenticator {
     #[uniffi::constructor]
-    pub fn new(
-        internal_token: String,
-        cognito_issuer: String,
-        cognito_client_id: String,
-    ) -> Self {
+    pub fn new(internal_token: String, cognito_issuer: String, cognito_client_id: String) -> Self {
         Self {
-            inner: sdk::auth::Authenticator::new(
-                internal_token,
-                cognito_issuer,
-                cognito_client_id,
-            ),
+            inner: sdk::auth::Authenticator::new(internal_token, cognito_issuer, cognito_client_id),
         }
     }
 
@@ -49,14 +42,68 @@ impl Authenticator {
     }
 
     pub fn validate_cognito_token(&self, token: String) -> Result<CognitoClaims, CognitoError> {
-        let claims = self.inner
+        let claims = self
+            .inner
             .validate_cognito_token(&token)
             .map_err(|err| match err {
                 ValidationError::Auth(_) => CognitoError::InvalidToken,
                 ValidationError::Service(_) => CognitoError::ServiceError,
             })?;
 
-        serde_json::from_value(claims)
-            .map_err(|_| CognitoError::InvalidToken)
+        serde_json::from_value(claims).map_err(|_| CognitoError::InvalidToken)
+    }
+}
+
+#[derive(uniffi::Enum)]
+#[uniffi(name = "NotificationPriority")]
+pub enum GoNotificationPriority {
+    Low,
+    Normal,
+    High,
+    Critical,
+}
+
+impl From<GoNotificationPriority> for NotificationPriority {
+    fn from(priority: GoNotificationPriority) -> Self {
+        match priority {
+            GoNotificationPriority::Low => Self::Low,
+            GoNotificationPriority::Normal => Self::Normal,
+            GoNotificationPriority::High => Self::High,
+            GoNotificationPriority::Critical => Self::Critical,
         }
+    }
+}
+
+#[derive(Debug, thiserror::Error, uniffi::Error)]
+pub enum NotificationError {
+    #[error("Failed to send notification")]
+    SendFailed,
+}
+
+#[derive(uniffi::Object)]
+pub struct Notifier {
+    inner: sdk::notification::Notifier,
+}
+
+#[uniffi::export]
+impl Notifier {
+    #[uniffi::constructor]
+    pub fn new(ntfy_url: String, token: String, topic: Option<String>) -> Self {
+        Self {
+            inner: sdk::notification::Notifier::new(ntfy_url, token, topic),
+        }
+    }
+
+    pub fn send(
+        &self,
+        title: String,
+        message: String,
+        priority: GoNotificationPriority,
+    ) -> Result<(), NotificationError> {
+        if self.inner.send(&title, &message, priority.into()) {
+            Ok(())
+        } else {
+            Err(NotificationError::SendFailed)
+        }
+    }
 }

@@ -389,11 +389,29 @@ func uniffiCheckChecksums() {
 	}
 	{
 		checksum := rustCall(func(_uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_juannovas_sdk_go_checksum_method_notifier_send()
+		})
+		if checksum != 48094 {
+			// If this happens try cleaning and rebuilding your project
+			panic("juannovas_sdk_go: uniffi_juannovas_sdk_go_checksum_method_notifier_send: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(_uniffiStatus *C.RustCallStatus) C.uint16_t {
 			return C.uniffi_juannovas_sdk_go_checksum_constructor_authenticator_new()
 		})
 		if checksum != 35703 {
 			// If this happens try cleaning and rebuilding your project
 			panic("juannovas_sdk_go: uniffi_juannovas_sdk_go_checksum_constructor_authenticator_new: UniFFI API checksum mismatch")
+		}
+	}
+	{
+		checksum := rustCall(func(_uniffiStatus *C.RustCallStatus) C.uint16_t {
+			return C.uniffi_juannovas_sdk_go_checksum_constructor_notifier_new()
+		})
+		if checksum != 48737 {
+			// If this happens try cleaning and rebuilding your project
+			panic("juannovas_sdk_go: uniffi_juannovas_sdk_go_checksum_constructor_notifier_new: UniFFI API checksum mismatch")
 		}
 	}
 }
@@ -668,6 +686,85 @@ func (_ FfiDestroyerAuthenticator) Destroy(value *Authenticator) {
 	value.Destroy()
 }
 
+type NotifierInterface interface {
+	Send(title string, message string, priority NotificationPriority) error
+}
+type Notifier struct {
+	ffiObject FfiObject
+}
+
+func NewNotifier(ntfyUrl string, token string, topic *string) *Notifier {
+	return FfiConverterNotifierINSTANCE.Lift(rustCall(func(_uniffiStatus *C.RustCallStatus) C.uint64_t {
+		return C.uniffi_juannovas_sdk_go_fn_constructor_notifier_new(FfiConverterStringINSTANCE.Lower(ntfyUrl), FfiConverterStringINSTANCE.Lower(token), FfiConverterOptionalStringINSTANCE.Lower(topic), _uniffiStatus)
+	}))
+}
+
+func (_self *Notifier) Send(title string, message string, priority NotificationPriority) error {
+	_pointer := _self.ffiObject.incrementPointer("*Notifier")
+	defer _self.ffiObject.decrementPointer()
+	_, _uniffiErr := rustCallWithError[*NotificationError](FfiConverterNotificationError{}, func(_uniffiStatus *C.RustCallStatus) bool {
+		C.uniffi_juannovas_sdk_go_fn_method_notifier_send(
+			_pointer, FfiConverterStringINSTANCE.Lower(title), FfiConverterStringINSTANCE.Lower(message), FfiConverterNotificationPriorityINSTANCE.Lower(priority), _uniffiStatus)
+		return false
+	})
+	return _uniffiErr.AsError()
+}
+func (object *Notifier) Destroy() {
+	runtime.SetFinalizer(object, nil)
+	object.ffiObject.destroy()
+}
+
+type FfiConverterNotifier struct{}
+
+var FfiConverterNotifierINSTANCE = FfiConverterNotifier{}
+
+func (c FfiConverterNotifier) Lift(handle C.uint64_t) *Notifier {
+	result := &Notifier{
+		newFfiObject(
+			handle,
+			func(handle C.uint64_t, status *C.RustCallStatus) C.uint64_t {
+				return C.uniffi_juannovas_sdk_go_fn_clone_notifier(handle, status)
+			},
+			func(handle C.uint64_t, status *C.RustCallStatus) {
+				C.uniffi_juannovas_sdk_go_fn_free_notifier(handle, status)
+			},
+		),
+	}
+	runtime.SetFinalizer(result, (*Notifier).Destroy)
+	return result
+}
+
+func (c FfiConverterNotifier) Read(reader io.Reader) *Notifier {
+	return c.Lift(C.uint64_t(readUint64(reader)))
+}
+
+func (c FfiConverterNotifier) Lower(value *Notifier) C.uint64_t {
+	// TODO: this is bad - all synchronization from ObjectRuntime.go is discarded here,
+	// because the handle will be decremented immediately after this function returns,
+	// and someone will be left holding onto a non-locked handle.
+	handle := value.ffiObject.incrementPointer("*Notifier")
+	defer value.ffiObject.decrementPointer()
+	return handle
+}
+
+func (c FfiConverterNotifier) Write(writer io.Writer, value *Notifier) {
+	writeUint64(writer, uint64(c.Lower(value)))
+}
+
+func LiftFromExternalNotifier(handle uint64) *Notifier {
+	return FfiConverterNotifierINSTANCE.Lift(C.uint64_t(handle))
+}
+
+func LowerToExternalNotifier(value *Notifier) uint64 {
+	return uint64(FfiConverterNotifierINSTANCE.Lower(value))
+}
+
+type FfiDestroyerNotifier struct{}
+
+func (_ FfiDestroyerNotifier) Destroy(value *Notifier) {
+	value.Destroy()
+}
+
 type CognitoClaims struct {
 	Sub      string
 	Iss      string
@@ -852,6 +949,137 @@ func (_ FfiDestroyerCognitoError) Destroy(value *CognitoError) {
 		_ = variantValue
 		panic(fmt.Sprintf("invalid error value `%v` in FfiDestroyerCognitoError.Destroy", value))
 	}
+}
+
+type NotificationError struct {
+	err error
+}
+
+// Convenience method to turn *NotificationError into error
+// Avoiding treating nil pointer as non nil error interface
+func (err *NotificationError) AsError() error {
+	if err == nil {
+		return nil
+	} else {
+		return err
+	}
+}
+
+func (err NotificationError) Error() string {
+	return fmt.Sprintf("NotificationError: %s", err.err.Error())
+}
+
+func (err NotificationError) Unwrap() error {
+	return err.err
+}
+
+// Err* are used for checking error type with `errors.Is`
+var ErrNotificationErrorSendFailed = fmt.Errorf("NotificationErrorSendFailed")
+
+// Variant structs
+type NotificationErrorSendFailed struct {
+}
+
+func NewNotificationErrorSendFailed() *NotificationError {
+	return &NotificationError{err: &NotificationErrorSendFailed{}}
+}
+
+func (e NotificationErrorSendFailed) destroy() {
+}
+
+func (err NotificationErrorSendFailed) Error() string {
+	return fmt.Sprint("SendFailed")
+}
+
+func (self NotificationErrorSendFailed) Is(target error) bool {
+	return target == ErrNotificationErrorSendFailed
+}
+
+type FfiConverterNotificationError struct{}
+
+var FfiConverterNotificationErrorINSTANCE = FfiConverterNotificationError{}
+
+func (c FfiConverterNotificationError) Lift(eb RustBufferI) *NotificationError {
+	return LiftFromRustBuffer[*NotificationError](c, eb)
+}
+
+func (c FfiConverterNotificationError) Lower(value *NotificationError) C.RustBuffer {
+	return LowerIntoRustBuffer[*NotificationError](c, value)
+}
+
+func (c FfiConverterNotificationError) LowerExternal(value *NotificationError) ExternalCRustBuffer {
+	return RustBufferFromC(LowerIntoRustBuffer[*NotificationError](c, value))
+}
+
+func (c FfiConverterNotificationError) Read(reader io.Reader) *NotificationError {
+	errorID := readUint32(reader)
+
+	switch errorID {
+	case 1:
+		return &NotificationError{&NotificationErrorSendFailed{}}
+	default:
+		panic(fmt.Sprintf("Unknown error code %d in FfiConverterNotificationError.Read()", errorID))
+	}
+}
+
+func (c FfiConverterNotificationError) Write(writer io.Writer, value *NotificationError) {
+	switch variantValue := value.err.(type) {
+	case *NotificationErrorSendFailed:
+		writeInt32(writer, 1)
+	default:
+		_ = variantValue
+		panic(fmt.Sprintf("invalid error value `%v` in FfiConverterNotificationError.Write", value))
+	}
+}
+
+type FfiDestroyerNotificationError struct{}
+
+func (_ FfiDestroyerNotificationError) Destroy(value *NotificationError) {
+	switch variantValue := value.err.(type) {
+	case NotificationErrorSendFailed:
+		variantValue.destroy()
+	default:
+		_ = variantValue
+		panic(fmt.Sprintf("invalid error value `%v` in FfiDestroyerNotificationError.Destroy", value))
+	}
+}
+
+type NotificationPriority uint
+
+const (
+	NotificationPriorityLow      NotificationPriority = 1
+	NotificationPriorityNormal   NotificationPriority = 2
+	NotificationPriorityHigh     NotificationPriority = 3
+	NotificationPriorityCritical NotificationPriority = 4
+)
+
+type FfiConverterNotificationPriority struct{}
+
+var FfiConverterNotificationPriorityINSTANCE = FfiConverterNotificationPriority{}
+
+func (c FfiConverterNotificationPriority) Lift(rb RustBufferI) NotificationPriority {
+	return LiftFromRustBuffer[NotificationPriority](c, rb)
+}
+
+func (c FfiConverterNotificationPriority) Lower(value NotificationPriority) C.RustBuffer {
+	return LowerIntoRustBuffer[NotificationPriority](c, value)
+}
+
+func (c FfiConverterNotificationPriority) LowerExternal(value NotificationPriority) ExternalCRustBuffer {
+	return RustBufferFromC(LowerIntoRustBuffer[NotificationPriority](c, value))
+}
+func (FfiConverterNotificationPriority) Read(reader io.Reader) NotificationPriority {
+	id := readInt32(reader)
+	return NotificationPriority(id)
+}
+
+func (FfiConverterNotificationPriority) Write(writer io.Writer, value NotificationPriority) {
+	writeInt32(writer, int32(value))
+}
+
+type FfiDestroyerNotificationPriority struct{}
+
+func (_ FfiDestroyerNotificationPriority) Destroy(value NotificationPriority) {
 }
 
 type FfiConverterOptionalUint64 struct{}
