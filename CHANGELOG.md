@@ -1,5 +1,26 @@
 # Changelog
 
+## [2.0.0](https://github.com/JuanNovas/personal-sdk/compare/v1.0.0...v2.0.0) (2026-12-25)
+
+
+### Features
+
+* Add go bidings for notifier ([ed2b1d9](https://github.com/JuanNovas/personal-sdk/commit/ed2b1d9957dbd2e1e6ff7f506a52a70d54063bc5))
+* **go:** add Linux binding and release workflow ([9beb310](https://github.com/JuanNovas/personal-sdk/commit/9beb3109a1aa338784d86f7f42934b9d5cfbbd44))
+* Implement Notifier ([08f47d1](https://github.com/JuanNovas/personal-sdk/commit/08f47d17b4cd3f58b2247aaed3bd89cfe62a468f))
+
+
+### Miscellaneous
+
+* Implement python bidings for notifier ([4bc4ed2](https://github.com/JuanNovas/personal-sdk/commit/4bc4ed270e5f5f0e630372c50c040d506e68406c))
+* release 2.0.0 ([6480080](https://github.com/JuanNovas/personal-sdk/commit/64800805922962b1412f6ea808a052ee06216237))
+* update gitignore ([b441501](https://github.com/JuanNovas/personal-sdk/commit/b44150145c368109d69a05c679138ce7c43ca5f2))
+
+
+### CI
+
+* Fix python uv action version ([9bbdc16](https://github.com/JuanNovas/personal-sdk/commit/9bbdc167c3e76121930b5368603a48c7c03ff064))
+
 ## [1.0.0](https://github.com/JuanNovas/personal-sdk/compare/v0.1.0...v1.0.0) (2026-12-08)
 
 
