@@ -97,7 +97,7 @@ jobs:
           cat > "$smoke_dir/main.go" <<'GO'
           package main
 
-          import sdk "github.com/JuanNovas/personal-sdk/bindings/go"
+          import sdk "github.com/JuanNovas/personal-sdk/bindings/go/v2" // x-release-please-major
 
           func main() {
               auth := sdk.NewAuthenticator("release-check", "https://example.com", "test-client")

@@ -47,6 +47,14 @@
           "type": "toml",
           "path": "bindings/go/Cargo.lock",
           "jsonpath": "$.package[?(@.name.value == 'sdk' || @.name.value == 'juannovas-sdk-go')].version"
+        },
+        {
+          "type": "generic",
+          "path": "bindings/go/go.mod"
+        },
+        {
+          "type": "generic",
+          "path": ".github/workflows/go-release.yml"
         }
       ]
     }
